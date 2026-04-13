@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head><title>Generate Icons</title></head>
+<body>
+<p>Right-click each canvas and "Save image as" to save the icons.</p>
+<div id="canvases"></div>
+<script>
+const sizes = [16, 48, 128];
+const container = document.getElementById('canvases');
+
+sizes.forEach(size => {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  // Background circle
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size * 0.42;
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = '#FF4757';
+  ctx.lineWidth = size * 0.08;
+  ctx.stroke();
+
+  // Inner filled circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#FF4757';
+  ctx.fill();
+
+  const label = document.createElement('p');
+  label.textContent = `icon${size}.png`;
+  container.appendChild(label);
+  container.appendChild(canvas);
+
+  // Auto-download
+  const link = document.createElement('a');
+  link.download = `icon${size}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.textContent = ` Download icon${size}.png`;
+  label.appendChild(link);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+/* Lyve Recorder — Content Script Styles */
+
+/* Countdown Overlay */
+.lyve-countdown-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483647;
+  backdrop-filter: blur(4px);
+}
+
+.lyve-countdown-number {
+  font-size: 120px;
+  font-weight: 800;
+  color: #FF4757;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  animation: lyve-pulse 0.8s ease-in-out;
+  text-shadow: 0 0 40px rgba(255, 71, 87, 0.5);
+}
+
+@keyframes lyve-pulse {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Recording Widget */
+.lyve-recording-widget {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(20, 20, 35, 0.95);
+  border: 1px solid rgba(255, 71, 87, 0.3);
+  border-radius: 12px;
+  padding: 8px 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  cursor: move;
+  user-select: none;
+}
+
+.lyve-recording-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #FF4757;
+  animation: lyve-blink 1s ease-in-out infinite;
+}
+
+.lyve-recording-dot.paused {
+  background: #FFA500;
+  animation: none;
+}
+
+@keyframes lyve-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.lyve-recording-timer {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  min-width: 48px;
+}
+
+.lyve-widget-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  padding: 0;
+}
+
+.lyve-btn-pause {
+  background: rgba(255, 165, 0, 0.2);
+}
+
+.lyve-btn-pause:hover {
+  background: rgba(255, 165, 0, 0.3);
+}
+
+.lyve-btn-stop {
+  background: rgba(255, 71, 87, 0.2);
+}
+
+.lyve-btn-stop:hover {
+  background: rgba(255, 71, 87, 0.3);
+}
+
+/* Webcam Circle */
+.lyve-webcam-container {
+  position: fixed;
+  z-index: 2147483645;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid rgba(255, 71, 87, 0.6);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.2s;
+}
+
+.lyve-webcam-container:hover {
+  box-shadow: 0 4px 32px rgba(255, 71, 87, 0.3);
+}
+
+.lyve-webcam-container.dragging {
+  cursor: grabbing;
+  box-shadow: 0 8px 40px rgba(255, 71, 87, 0.4);
+}
+
+.lyve-webcam-container video,
+.lyve-webcam-container canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+/* Position presets */
+.lyve-webcam-container.bottom-right {
+  bottom: 24px;
+  right: 24px;
+}
+
+.lyve-webcam-container.bottom-left {
+  bottom: 24px;
+  left: 24px;
+}
+
+.lyve-webcam-container.top-right {
+  top: 80px;
+  right: 24px;
+}
+
+.lyve-webcam-container.top-left {
+  top: 80px;
+  left: 24px;
+}

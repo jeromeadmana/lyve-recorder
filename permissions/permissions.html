@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lyve Recorder — Permissions</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 480px;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .logo h1 {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FF4757, #FF6B81);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    p {
+      color: #999;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    .permissions-list {
+      list-style: none;
+      text-align: left;
+      margin-bottom: 32px;
+    }
+
+    .permissions-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .permissions-list li.granted {
+      border-color: rgba(76, 175, 80, 0.3);
+      background: rgba(76, 175, 80, 0.08);
+    }
+
+    .permissions-list li.unavailable {
+      border-color: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+      opacity: 0.5;
+    }
+
+    .permissions-list li.denied {
+      border-color: rgba(255, 71, 87, 0.3);
+      background: rgba(255, 71, 87, 0.08);
+    }
+
+    .status-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+    }
+
+    .status-icon.pending { background: rgba(255, 165, 0, 0.2); }
+    .status-icon.granted { background: rgba(76, 175, 80, 0.2); }
+    .status-icon.denied { background: rgba(255, 71, 87, 0.2); }
+    .status-icon.unavailable { background: rgba(255, 255, 255, 0.05); color: #666; }
+
+    .perm-info {
+      flex: 1;
+    }
+
+    .perm-name {
+      font-weight: 600;
+      color: #e0e0e0;
+    }
+
+    .perm-desc {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 32px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #FF4757, #FF3344);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #FF3344, #FF2233);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #4CAF50, #45a049);
+      color: #fff;
+    }
+
+    .all-done {
+      display: none;
+      color: #4CAF50;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+
+    .all-done.visible {
+      display: block;
+    }
+
+    .retry-hint {
+      display: none;
+      color: #FF6B81;
+      font-size: 12px;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    .retry-hint.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="#FF4757" stroke-width="2"/>
+        <circle cx="12" cy="12" r="5" fill="#FF4757"/>
+      </svg>
+      <h1>Lyve Recorder</h1>
+    </div>
+
+    <p>To record your screen with audio and webcam, Lyve needs access to the following. Click the button below and <strong>allow</strong> each prompt that appears.</p>
+
+    <ul class="permissions-list">
+      <li id="perm-mic">
+        <div class="status-icon pending" id="mic-icon">?</div>
+        <div class="perm-info">
+          <div class="perm-name">Microphone</div>
+          <div class="perm-desc">Record your voice narration</div>
+        </div>
+      </li>
+      <li id="perm-camera">
+        <div class="status-icon pending" id="camera-icon">?</div>
+        <div class="perm-info">
+          <div class="perm-name">Camera</div>
+          <div class="perm-desc">Show webcam overlay on recordings</div>
+        </div>
+      </li>
+    </ul>
+
+    <button id="grant-btn" class="btn btn-primary">Grant Permissions</button>
+
+    <div id="all-done" class="all-done">
+      All permissions granted! You can close this tab and start recording.
+    </div>
+
+    <div id="retry-hint" class="retry-hint">
+      Some permissions were denied. If the browser didn't show a prompt, the permission may be blocked.<br>
+      Click the lock/site-settings icon in the address bar to reset permissions, then try again.
+    </div>
+  </div>
+
+  <script src="permissions.js"></script>
+</body>
+</html>
