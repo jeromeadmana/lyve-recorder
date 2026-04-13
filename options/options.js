@@ -17,6 +17,12 @@ const elements = {
   testWebcamBtn: document.getElementById('test-webcam-btn'),
   webcamPreview: document.getElementById('webcam-preview'),
   saveStatus: document.getElementById('save-status'),
+  chooseFolderBtn: document.getElementById('choose-folder-btn'),
+  resetFolderBtn: document.getElementById('reset-folder-btn'),
+  saveLocationPath: document.getElementById('save-location-path'),
+  saveLocationDisplay: document.getElementById('save-location-display'),
+  cloudHint: document.getElementById('cloud-hint'),
+  cloudHintText: document.getElementById('cloud-hint-text'),
 };
 
 let webcamStream = null;
@@ -27,6 +33,7 @@ let hasMicrophone = true;
 
 async function init() {
   await detectAvailableDevices();
+  await restoreSaveFolder();
 
   const settings = await sendMessage({ type: 'GET_SETTINGS' });
   if (settings) {
@@ -149,6 +156,10 @@ function bindEvents() {
 
   // Test webcam
   elements.testWebcamBtn.addEventListener('click', testWebcam);
+
+  // Save location
+  elements.chooseFolderBtn.addEventListener('click', chooseFolder);
+  elements.resetFolderBtn.addEventListener('click', resetFolder);
 }
 
 // ── Image Upload ──────────────────────────────────────
@@ -205,6 +216,120 @@ function stopWebcamPreview() {
   elements.webcamPreview.innerHTML = '<p class="hint">Click "Test Webcam" to see a preview</p>';
   elements.testWebcamBtn.textContent = 'Test Webcam';
   elements.testWebcamBtn.onclick = testWebcam;
+}
+
+// ── Save Location (File System Access API) ───────────
+
+let saveFolderHandle = null;
+
+async function chooseFolder() {
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    saveFolderHandle = handle;
+
+    // Persist the handle in IndexedDB so we can restore it across sessions
+    await saveFolderHandle_toDB(handle);
+
+    updateFolderUI(handle.name);
+    showSaveStatus();
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      console.error('Lyve: Failed to pick folder', err);
+    }
+  }
+}
+
+async function resetFolder() {
+  saveFolderHandle = null;
+  await deleteFolderHandle_fromDB();
+  elements.saveLocationPath.textContent = 'Downloads (default)';
+  elements.cloudHint.classList.add('hidden');
+  showSaveStatus();
+}
+
+function updateFolderUI(folderName) {
+  elements.saveLocationPath.textContent = folderName;
+
+  // Detect cloud sync folders
+  const lower = folderName.toLowerCase();
+  let cloudService = null;
+  if (lower.includes('google drive') || lower.includes('my drive') || lower === 'drive') {
+    cloudService = 'Google Drive';
+  } else if (lower.includes('onedrive')) {
+    cloudService = 'OneDrive';
+  } else if (lower.includes('dropbox')) {
+    cloudService = 'Dropbox';
+  } else if (lower.includes('icloud')) {
+    cloudService = 'iCloud';
+  }
+
+  if (cloudService) {
+    elements.cloudHintText.textContent = `Detected ${cloudService} folder — recordings will auto-sync to the cloud.`;
+    elements.cloudHint.classList.remove('hidden');
+  } else {
+    elements.cloudHint.classList.add('hidden');
+  }
+}
+
+// ── IndexedDB for Directory Handle Persistence ───────
+// Directory handles can't be stored in chrome.storage (not serializable).
+// We use IndexedDB which supports structured clone.
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('LyveRecorderDB', 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('handles');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveFolderHandle_toDB(handle) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('handles', 'readwrite');
+    tx.objectStore('handles').put(handle, 'saveFolder');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadFolderHandle_fromDB() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('handles', 'readonly');
+      const req = tx.objectStore('handles').get('saveFolder');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function deleteFolderHandle_fromDB() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('handles', 'readwrite');
+      tx.objectStore('handles').delete('saveFolder');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {
+    // ignore
+  }
+}
+
+async function restoreSaveFolder() {
+  const handle = await loadFolderHandle_fromDB();
+  if (handle) {
+    saveFolderHandle = handle;
+    updateFolderUI(handle.name);
+  }
 }
 
 // ── Settings ──────────────────────────────────────────

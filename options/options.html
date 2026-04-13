@@ -138,6 +138,41 @@
       </div>
     </section>
 
+    <!-- Save Location -->
+    <section class="card">
+      <h2>Save Location</h2>
+      <div class="form-group">
+        <label>Recording Save Folder</label>
+        <p class="hint">Choose where recordings are saved. Pick your Google Drive, OneDrive, or any local folder. Files saved to a cloud sync folder will auto-upload.</p>
+        <div class="save-location-row">
+          <div class="save-location-display" id="save-location-display">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span id="save-location-path">Downloads (default)</span>
+          </div>
+          <div class="save-location-actions">
+            <button id="choose-folder-btn" class="btn btn-secondary">Choose Folder</button>
+            <button id="reset-folder-btn" class="btn btn-ghost" title="Reset to Downloads">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="cloud-hint" class="cloud-hint hidden">
+        <div class="cloud-hint-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span id="cloud-hint-text"></span>
+        </div>
+      </div>
+    </section>
+
     <!-- Save Status -->
     <div class="save-status" id="save-status">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2">

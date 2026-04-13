@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Lyve — Recording</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      width: 280px;
+      height: 64px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-app-region: drag;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      width: 100%;
+    }
+    .rec-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #FF4757;
+      animation: blink 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    .rec-dot.paused {
+      background: #FFA500;
+      animation: none;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .timer {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      flex: 1;
+    }
+    .btn {
+      -webkit-app-region: no-drag;
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-pause {
+      background: rgba(255, 165, 0, 0.2);
+    }
+    .btn-pause:hover { background: rgba(255, 165, 0, 0.35); }
+    .btn-stop {
+      background: rgba(255, 71, 87, 0.2);
+    }
+    .btn-stop:hover { background: rgba(255, 71, 87, 0.35); }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <div class="rec-dot" id="rec-dot"></div>
+    <div class="timer" id="timer">00:00</div>
+    <button class="btn btn-pause" id="pause-btn" title="Pause">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFA500">
+        <rect x="6" y="4" width="4" height="16" rx="1"/>
+        <rect x="14" y="4" width="4" height="16" rx="1"/>
+      </svg>
+    </button>
+    <button class="btn btn-stop" id="stop-btn" title="Stop">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#FF4757">
+        <rect x="6" y="6" width="12" height="12" rx="2"/>
+      </svg>
+    </button>
+  </div>
+  <script src="controls.js"></script>
+</body>
+</html>

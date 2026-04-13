@@ -2,10 +2,10 @@
 // Coordinates recording state, messaging between popup/content/options
 
 const DEFAULT_SETTINGS = {
-  captureSource: 'tab',       // 'tab' | 'screen' | 'window'
+  captureSource: 'tab',
   webcamOverlay: false,
-  webcamBackground: 'none',   // 'none' | 'blur' | 'image'
-  webcamBgImage: '',           // data URL for custom image
+  webcamBackground: 'none',
+  webcamBgImage: '',
   tabAudio: true,
   microphone: true,
   countdownSeconds: 3,
@@ -17,6 +17,7 @@ let recordingState = {
   isPaused: false,
   tabId: null,
   startTime: null,
+  controlsWindowId: null,
 };
 
 // Initialize default settings on install
@@ -27,7 +28,23 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
-// Message router
+// ── Offscreen Document Management ─────────────────────
+
+async function ensureOffscreenDocument() {
+  const existingContexts = await chrome.runtime.getContexts({
+    contextTypes: ['OFFSCREEN_DOCUMENT'],
+  });
+  if (existingContexts.length > 0) return;
+
+  await chrome.offscreen.createDocument({
+    url: 'offscreen/offscreen.html',
+    reasons: ['BLOBS'],
+    justification: 'Save recordings to user-selected folder via File System Access API',
+  });
+}
+
+// ── Message router ────────────────────────────────────
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   switch (message.type) {
     case 'GET_SETTINGS':
@@ -52,13 +69,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         isPaused: false,
         tabId: message.tabId,
         startTime: Date.now(),
+        controlsWindowId: null,
       };
-      // Notify content script to show widget
-      if (message.tabId) {
-        chrome.tabs.sendMessage(message.tabId, {
-          type: 'RECORDING_STARTED',
-          settings: message.settings,
-        });
+      // Open floating controls window for screen/window capture
+      if (message.settings && message.settings.captureSource !== 'tab') {
+        openControlsWindow(recordingState.startTime);
       }
       sendResponse({ success: true });
       return false;
@@ -69,7 +84,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         chrome.tabs.sendMessage(recordingState.tabId, {
           type: 'RECORDING_PAUSED',
           isPaused: recordingState.isPaused,
-        });
+        }).catch(() => {});
       }
       sendResponse({ isPaused: recordingState.isPaused });
       return false;
@@ -78,35 +93,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (recordingState.tabId) {
         chrome.tabs.sendMessage(recordingState.tabId, {
           type: 'RECORDING_STOPPED',
-        });
+        }).catch(() => {});
       }
-      recordingState = {
-        isRecording: false,
-        isPaused: false,
-        tabId: null,
-        startTime: null,
-      };
+      closeControlsWindow();
+      recordingState = { isRecording: false, isPaused: false, tabId: null, startTime: null, controlsWindowId: null };
       sendResponse({ success: true });
       return false;
 
-    case 'DOWNLOAD_RECORDING':
-      const filename = `lyve-recording-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
-      chrome.downloads.download({
-        url: message.url,
-        filename: filename,
-        saveAs: false,
-      }).then((downloadId) => {
-        sendResponse({ success: true, downloadId });
-      });
+    case 'SAVE_RECORDING_TO_FOLDER':
+      handleSaveToFolder(message).then(result => sendResponse(result));
       return true;
 
-    case 'UPDATE_WEBCAM_POSITION':
-      if (recordingState.tabId) {
-        chrome.tabs.sendMessage(recordingState.tabId, {
-          type: 'UPDATE_WEBCAM_POSITION',
-          position: message.position,
-        });
-      }
+    case 'CHECK_FOLDER_AVAILABLE':
+      handleCheckFolder().then(result => sendResponse(result));
+      return true;
+
+    case 'PERMISSIONS_GRANTED':
       sendResponse({ success: true });
       return false;
 
@@ -115,12 +117,69 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// Badge updates
-function updateBadge(isRecording, isPaused) {
-  if (isRecording) {
-    chrome.action.setBadgeText({ text: isPaused ? '⏸' : 'REC' });
-    chrome.action.setBadgeBackgroundColor({ color: isPaused ? '#FFA500' : '#FF0000' });
-  } else {
-    chrome.action.setBadgeText({ text: '' });
+// ── Floating Controls Window ──────────────────────────
+
+async function openControlsWindow(startTime) {
+  try {
+    const win = await chrome.windows.create({
+      url: `controls/controls.html?startTime=${startTime}`,
+      type: 'popup',
+      width: 300,
+      height: 80,
+      top: 20,
+      left: Math.round(screen.availWidth / 2 - 150),
+      focused: false,
+    });
+    recordingState.controlsWindowId = win.id;
+
+    // Keep it on top by refocusing if it loses focus
+    // (Chrome doesn't have true always-on-top, but this helps)
+  } catch (err) {
+    console.warn('Lyve SW: Failed to open controls window', err);
+  }
+}
+
+function closeControlsWindow() {
+  if (recordingState.controlsWindowId) {
+    chrome.windows.remove(recordingState.controlsWindowId).catch(() => {});
+    recordingState.controlsWindowId = null;
+  }
+}
+
+// ── Folder Handlers ───────────────────────────────────
+
+async function handleSaveToFolder(message) {
+  try {
+    await ensureOffscreenDocument();
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({
+        type: 'SAVE_TO_FOLDER',
+        blobData: message.blobData,
+        mimeType: message.mimeType,
+        filename: message.filename,
+      }, (response) => {
+        if (chrome.runtime.lastError) {
+          resolve({ success: false, usedFolder: false, error: chrome.runtime.lastError.message });
+        } else {
+          resolve(response || { success: false, usedFolder: false });
+        }
+      });
+    });
+  } catch (err) {
+    return { success: false, usedFolder: false, error: err.message };
+  }
+}
+
+async function handleCheckFolder() {
+  try {
+    await ensureOffscreenDocument();
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: 'CHECK_FOLDER_AVAILABLE' }, (response) => {
+        if (chrome.runtime.lastError) resolve({ available: false });
+        else resolve(response || { available: false });
+      });
+    });
+  } catch (err) {
+    return { available: false };
   }
 }

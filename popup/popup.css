@@ -273,6 +273,21 @@ body {
 .pause-icon::before { left: 0; }
 .pause-icon::after { right: 0; }
 
+/* Save location indicator */
+.save-location-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 11px;
+  color: #666;
+}
+
+.save-location-indicator svg {
+  flex-shrink: 0;
+}
+
 /* Timer */
 .timer {
   text-align: center;

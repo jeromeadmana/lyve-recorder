@@ -15,6 +15,8 @@ const elements = {
   permissionBanner: document.getElementById('permission-banner'),
   permissionText: document.getElementById('permission-text'),
   grantPermissionBtn: document.getElementById('grant-permission-btn'),
+  saveLocationIndicator: document.getElementById('save-location-indicator'),
+  saveLocationName: document.getElementById('save-location-name'),
 };
 
 let timerInterval = null;
@@ -52,6 +54,9 @@ async function init() {
   if (state && state.isRecording) {
     showRecordingUI(state);
   }
+
+  // Show save location
+  await checkSaveLocation();
 
   // Check permissions on popup open (only for available devices)
   await checkPermissionsOnOpen();
@@ -190,20 +195,18 @@ async function startRecording() {
         return;
       }
     } catch (e) {
-      // Can't check — try to proceed anyway, content script will handle the request
+      // Can't check — try to proceed anyway
     }
   }
 
   hidePermissionBanner();
-
-  // Save settings before recording
   await saveCurrentSettings();
 
   // Get active tab
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab) return;
 
-  // Ensure content script is injected (won't duplicate if already there)
+  // Inject content script
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
@@ -215,15 +218,13 @@ async function startRecording() {
     });
   } catch (err) {
     console.warn('Lyve: Could not inject content script', err);
-    // May fail on chrome:// pages — show error
     showPermissionBanner('Cannot record this page. Try a regular website tab.');
     return;
   }
 
-  // Small delay to let content script initialize
   await new Promise(r => setTimeout(r, 100));
 
-  // Send start message to content script
+  // Tell content script to start — it shows the click overlay, then screen picker
   try {
     await chrome.tabs.sendMessage(tab.id, {
       type: 'INIT_RECORDING',
@@ -347,6 +348,17 @@ function showPermissionBanner(text) {
 
 function hidePermissionBanner() {
   elements.permissionBanner.classList.add('hidden');
+}
+
+async function checkSaveLocation() {
+  const result = await sendMessage({ type: 'CHECK_FOLDER_AVAILABLE' });
+  if (result && result.available) {
+    elements.saveLocationIndicator.classList.remove('hidden');
+    elements.saveLocationName.textContent = result.folderName;
+  } else {
+    elements.saveLocationIndicator.classList.remove('hidden');
+    elements.saveLocationName.textContent = 'Downloads (default)';
+  }
 }
 
 function openPermissionsPage() {
